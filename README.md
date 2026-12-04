@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/albertyu647/yaptype/releases/latest/download/yaptype-1.0.1.dmg"><b>Download for Mac (12 MB)</b></a> ·
+  <a href="https://github.com/albertyu647/yaptype/releases/latest/download/yaptype-1.0.2.dmg"><b>Download for Mac (12 MB)</b></a> ·
   <a href="#install-step-by-step">Install</a> ·
   <a href="#how-it-compares">How it compares</a> ·
   <a href="#architecture">Architecture</a>
@@ -72,7 +72,7 @@ What yaptype doesn't do: there's no AI rewriting of your text (Superwhisper, Wis
 
 You need a Mac with Apple silicon (M1 or later) and macOS 15 or later.
 
-1. **Download** [yaptype-1.0.1.dmg](https://github.com/albertyu647/yaptype/releases/latest/download/yaptype-1.0.1.dmg).
+1. **Download** [yaptype-1.0.2.dmg](https://github.com/albertyu647/yaptype/releases/latest/download/yaptype-1.0.2.dmg).
 2. **Open the file you downloaded** (it's in your Downloads folder). A window shows **yaptype** and an **Applications** folder.
 3. **Drag yaptype onto Applications.**
 4. **Open your Applications folder and double-click yaptype.**
@@ -91,7 +91,7 @@ You need a Mac with Apple silicon (M1 or later) and macOS 15 or later.
    - turn on words-as-you-talk: System Settings asks whether yaptype may enable **yaptype live text**, and you click **Enable**,
    - dictate one test sentence.
 
-After that, yaptype lives in the menu bar. Hold **fn** in any app, talk, and let go.
+After that, yaptype sits in the Dock and the menu bar. Hold **fn** in any app, talk, and let go.
 
 **If something goes wrong:**
 - **Holding fn opens the emoji picker or switches keyboards.** In System Settings → Keyboard, set **Press 🌐 key to** to **Do Nothing**. Setup checks for this.
@@ -137,7 +137,7 @@ flowchart LR
 git clone https://github.com/albertyu647/yaptype && cd yaptype
 ./package.sh                 # builds and signs dist/yaptype.app (Swift 6 toolchain, macOS 15+)
 open dist/yaptype.app
-./make-dmg.sh                # optional: dist/yaptype-1.0.1.dmg
+./make-dmg.sh                # optional: dist/yaptype-1.0.2.dmg (installs dmgbuild into .build/ the first time)
 
 swift build -c release --product edittest && .build/release/edittest   # text and edit-tracking checks
 ```
@@ -154,9 +154,10 @@ Sources/YapCore/      speech engine, phrase segmenter, text cleanup, spoken punc
 Sources/YapTypeIM/    the input method that shows live text in other apps' fields
 Sources/yapbench/     benchmark: models and live vs final pass on your own clips
 Sources/edittest/     checks for edit tracking, spoken punctuation and panel placement
-art/                  app icon (SVG source and .icns)
+art/                  app icon and the disk image window's background (SVG sources and renders)
 package.sh            build and sign the app
 make-dmg.sh           build the disk image
+dmg-settings.py       the disk image window's layout
 ```
 
 ## Tech stack

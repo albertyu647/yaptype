@@ -110,7 +110,7 @@ final class AppState: ObservableObject {
     }
 }
 
-/// The app's two windows. While one is open yaptype shows in the Dock, so it's easy to find again.
+/// The app's two windows: setup and Settings. Clicking yaptype in the Dock brings one up.
 @MainActor
 enum Windows {
     private static var open: [String: NSWindow] = [:]
@@ -129,10 +129,8 @@ enum Windows {
             MainActor.assumeIsolated {
                 open[id] = nil
                 onClose[id]?()
-                if open.isEmpty { NSApp.setActivationPolicy(.accessory) }
             }
         }
-        NSApp.setActivationPolicy(.regular)
         bringFront(w)
     }
 

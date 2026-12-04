@@ -62,5 +62,6 @@ if let i = args.firstIndex(where: { $0 == "--simulate" || $0 == "--simulate-fiel
     delegate = MainActor.assumeIsolated { AppDelegate() }
 }
 app.delegate = delegate
-app.setActivationPolicy(.accessory)
+// yaptype shows in the Dock while it runs (and in the menu bar); the test modes stay out of the way.
+app.setActivationPolicy(delegate is AppDelegate ? .regular : .accessory)
 app.run()

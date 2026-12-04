@@ -9,7 +9,7 @@ cd "${0:A:h}"
 # certificate, so rebuilds keep them. An ad-hoc signature changes with every build and loses them.
 SIGNING_DIR=${SIGNING_DIR:-$HOME/.yaptype-signing}
 SIGN_ID=${SIGN_ID:-52A79BC6EF0B89642F072B97ED6E767360045424}
-VERSION=${VERSION:-1.0.1}
+VERSION=${VERSION:-1.0.2}
 KC="$SIGNING_DIR/yaptype.keychain-db"
 if [[ -f "$KC" && -f "$SIGNING_DIR/keychain.pass" ]] && security unlock-keychain -p "$(cat "$SIGNING_DIR/keychain.pass")" "$KC" 2>/dev/null \
    && security find-identity -p codesigning "$KC" | grep -q "$SIGN_ID"; then
@@ -87,7 +87,6 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleShortVersionString</key><string>$VERSION</string>
   <key>CFBundleVersion</key><string>1</string>
   <key>LSMinimumSystemVersion</key><string>15.0</string>
-  <key>LSUIElement</key><true/>
   <key>NSHighResolutionCapable</key><true/>
   <key>NSMicrophoneUsageDescription</key><string>yaptype listens only while you hold your talk key, and turns what you say into text on this Mac.</string>
 </dict>

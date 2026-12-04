@@ -1,22 +1,16 @@
 #!/bin/zsh
-# Build dist/yaptype-<version>.dmg from dist/yaptype.app (run ./package.sh first): the app plus a
-# shortcut to Applications. Opening the app from the disk image works too: setup offers to move it.
+# Build dist/yaptype-<version>.dmg from dist/yaptype.app (run ./package.sh first). Opening it shows one window:
+# yaptype, an arrow, and the Applications folder to drag it onto (layout: dmg-settings.py, background:
+# art/dmg-background.svg). Opening the app straight from the disk image works too: setup offers to move it.
+# The window is laid out by dmgbuild (github.com/dmgbuild/dmgbuild), which writes Finder's settings directly
+# instead of scripting Finder. It's installed into .build/ on first run.
 set -euo pipefail
 cd "${0:A:h}"
-VERSION=${VERSION:-1.0.1}
+VERSION=${VERSION:-1.0.2}
 [[ -d dist/yaptype.app ]] || { echo "run ./package.sh first"; exit 1; }
-STAGE=$(mktemp -d)
-WORK=$(mktemp -d)
-trap 'rm -rf "$STAGE" "$WORK"' EXIT
-cp -R dist/yaptype.app "$STAGE/"
-ln -s /Applications "$STAGE/Applications"
-cp art/yaptype.icns "$STAGE/.VolumeIcon.icns"
+VENV=.build/dmgbuild-venv
+[[ -x $VENV/bin/dmgbuild ]] || { python3 -m venv $VENV && $VENV/bin/pip install -q "dmgbuild==2.0.0"; }
 OUT="dist/yaptype-$VERSION.dmg"
 rm -f "$OUT"
-hdiutil create -quiet -volname "yaptype" -srcfolder "$STAGE" -fs HFS+ -format UDRW -ov "$WORK/rw.dmg"
-# Give the mounted disk the yaptype icon.
-MNT=$(hdiutil attach -nobrowse -noverify -noautoopen "$WORK/rw.dmg" | awk -F'\t' '/\/Volumes\//{print $NF}')
-if command -v SetFile >/dev/null; then SetFile -a C "$MNT"; fi
-hdiutil detach -quiet "$MNT"
-hdiutil convert -quiet "$WORK/rw.dmg" -format UDZO -imagekey zlib-level=9 -o "$OUT"
+$VENV/bin/dmgbuild -s dmg-settings.py -D app=dist/yaptype.app yaptype "$OUT" >/dev/null
 echo "built $OUT ($(du -h "$OUT" | cut -f1))"
