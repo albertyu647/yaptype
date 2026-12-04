@@ -26,6 +26,10 @@ final class AppState: ObservableObject {
     @Published var moveSkipped = false
     @Published var tryText = ""
     @Published var usage: (bytes: Int64, count: Int) = (0, 0)
+    /// Words-in-the-text-box is switched on in macOS (you clicked Enable in System Settings).
+    @Published var liveText = FieldWriter.isEnabled
+    /// yaptype asked macOS to turn it on and is waiting for that click.
+    @Published var liveTextPending = false
 
     var startKeyListener: () -> Bool = { false }
     var downloadModel: () -> Void = {}
@@ -33,7 +37,7 @@ final class AppState: ObservableObject {
     var talkKeyChanged: (TalkKey) -> Void = { _ in }
     var modelChanged: () -> Void = {}
     var liveTextChanged: (Bool) -> Void = { _ in }
-    var prepareLiveText: () -> Void = {}
+    var requestLiveText: () -> Void = {}
 
     /// For screenshots: show this state instead of asking macOS.
     var frozen = false
@@ -46,6 +50,18 @@ final class AppState: ObservableObject {
         // Accessibility alone normally lets yaptype notice the talk key; if it didn't, ask for Input Monitoring too.
         if accessibility && !keyListening { showInputMonitoringStep = true }
         if setupStep != nil { globeAction = Permissions.globeKeyAction }
+        // Also while it's wanted but not on yet: Enable can be clicked any time, even after a restart.
+        if liveTextPending || setupStep == .liveText || Windows.anyOpen || (Settings.inFieldText && !liveText) {
+            let on = FieldWriter.isEnabled
+            if on != liveText {
+                liveText = on
+                if on {
+                    liveTextPending = false
+                    if Settings.inFieldText { FieldWriter.select() }
+                    YapLog.write("live text: turned on")
+                }
+            }
+        }
     }
 
     var globeOK: Bool { talkKey != .fn || globeAction == 0 }
@@ -69,6 +85,7 @@ final class AppState: ObservableObject {
         case .inputMonitoring: return keyListening
         case .talkKey: return keyListening && globeOK && talkKeySeenAt != nil
         case .model: return model == .ready
+        case .liveText: return liveText
         case .tryIt: return !tryText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         }
     }

@@ -42,7 +42,7 @@ final class ScreenshotDelegate: NSObject, NSApplicationDelegate {
         setup("setup-welcome", .welcome)
         setup("setup-accessibility", .accessibility) { s.accessibility = false }
         setup("setup-model", .model) { s.accessibility = true; s.model = .downloading(0.42) }
-        setup("setup-try", .tryIt) { s.model = .ready; s.tryText = "Hello, this is my first try!" }
+        setup("setup-try", .tryIt) { s.model = .ready; s.liveText = true; s.tryText = "Hello, this is my first try!" }
         settings("settings-general", .general)
         settings("settings-dictionary", .dictionary)
         settings("settings-recordings", .recordings)

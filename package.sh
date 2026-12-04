@@ -42,7 +42,7 @@ cat > "$IM/Contents/Info.plist" <<PLIST
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <key>CFBundleName</key><string>YapTypeIM</string>
+  <key>CFBundleName</key><string>yaptype live text</string>
   <key>CFBundleDisplayName</key><string>yaptype live text</string>
   <key>CFBundleIdentifier</key><string>app.yaptype.inputmethod</string>
   <key>CFBundleExecutable</key><string>YapTypeIM</string>
@@ -53,10 +53,10 @@ cat > "$IM/Contents/Info.plist" <<PLIST
   <key>LSUIElement</key><true/>
   <key>LSBackgroundOnly</key><true/>
   <key>NSPrincipalClass</key><string>NSApplication</string>
+  <key>ComponentInvisibleInSystemUI</key><true/>
   <key>InputMethodConnectionName</key><string>app.yaptype.inputmethod_Connection</string>
   <key>InputMethodServerControllerClass</key><string>YapTypeIMController</string>
   <key>InputMethodType</key><string>palette</string>
-  <key>ComponentInvisibleInSystemUI</key><true/>
   <key>TISInputSourceID</key><string>app.yaptype.inputmethod</string>
   <key>TISIntendedLanguage</key><string>en</string>
 </dict>

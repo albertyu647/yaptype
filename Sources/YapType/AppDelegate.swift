@@ -112,18 +112,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             self?.refreshStatus()
         }
         state.liveTextChanged = { [weak self] on in
-            if on {
-                do { if !FieldWriter.isEnabled { try FieldWriter.install() } else { FieldWriter.select() } } catch {
-                    self?.hud.show(.problem("Couldn't turn on words in the text box: \(error.localizedDescription)"))
-                }
-            } else {
-                FieldWriter.turnOff()
-            }
+            if on { self?.state.requestLiveText() } else { FieldWriter.turnOff(); self?.state.liveTextPending = false }
         }
-        state.prepareLiveText = {
-            guard Settings.inFieldText else { return }
-            if FieldWriter.isEnabled { FieldWriter.select(); return }
-            do { try FieldWriter.install() } catch { YapLog.write("live text: \(error.localizedDescription)") }
+        // Install the input method and ask macOS to turn it on: you confirm in System Settings, and
+        // AppState.refresh notices when you did.
+        state.requestLiveText = { [weak self] in
+            guard let self else { return }
+            if FieldWriter.isEnabled { FieldWriter.select(); state.liveText = true; return }
+            do {
+                if try FieldWriter.install() { state.liveText = true } else { state.liveTextPending = true }
+            } catch {
+                YapLog.write("live text: \(error.localizedDescription)")
+                hud.show(.problem("Couldn't turn on words in the text box: \(error.localizedDescription)"))
+            }
         }
     }
 

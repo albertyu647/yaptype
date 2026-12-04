@@ -88,6 +88,7 @@ You need a Mac with Apple silicon (M1 or later) and macOS 15 or later.
    - turn on yaptype under Accessibility,
    - check your talk key,
    - download the voice model (about 700 MB, once, from Hugging Face),
+   - turn on words-as-you-talk: System Settings asks whether yaptype may enable **yaptype live text**, and you click **Enable**,
    - dictate one test sentence.
 
 After that, yaptype lives in the menu bar. Hold **fn** in any app, talk, and let go.
@@ -95,6 +96,7 @@ After that, yaptype lives in the menu bar. Hold **fn** in any app, talk, and let
 **If something goes wrong:**
 - **Holding fn opens the emoji picker or switches keyboards.** In System Settings → Keyboard, set **Press 🌐 key to** to **Do Nothing**. Setup checks for this.
 - **Your keyboard has no fn key**, which is common on non-Apple keyboards. Pick **Right Option** or **Right Command** in setup or in Settings.
+- **Words show in a bubble instead of in the text box.** macOS hasn't allowed yaptype's input method yet. In yaptype's **Settings → General**, click **Turn on** next to *Show words in the text box*, then click **Enable** when System Settings asks. macOS warns that the developer "can access anything you type"; it says that about every input method. yaptype's doesn't receive your key presses. It writes the words you dictate and reads the text around them to notice corrections.
 - **A switch is on but nothing happens.** In System Settings → Privacy & Security → Accessibility, select yaptype, click **−**, then run **Settings → Run setup again** in yaptype.
 
 **Uninstall:** quit yaptype from its menu-bar icon, drag it from Applications to the Trash, then delete these folders in your Library:
@@ -162,5 +164,7 @@ make-dmg.sh           build the disk image
 Swift 6, AppKit and SwiftUI, InputMethodKit, Accessibility API, AVFoundation, CoreML through [FluidAudio](https://github.com/FluidInference/FluidAudio), NVIDIA [Parakeet TDT](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) models.
 
 ## Notes
+
+macOS only turns on a third-party input method after you click Enable in System Settings → Keyboard. That pane keeps its own cached list of installed input methods and doesn't always refresh it, and when the list is stale it drops the request without showing anything (the system log says `Invalid value on inputSourceToBeEnabled`). Before asking, yaptype checks that cache and clears it if yaptype is missing ([FieldWriter.swift](Sources/YapType/FieldWriter.swift)).
 
 MIT license. The speech models are licensed CC BY 4.0 by their authors (NVIDIA, and moondream for Parakeet Ultra) and are downloaded from Hugging Face on first run, not bundled. FluidAudio is Apache 2.0. Not affiliated with Apple, NVIDIA, or any app named above.

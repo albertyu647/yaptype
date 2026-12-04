@@ -4,7 +4,7 @@ import SwiftUI
 import YapCore
 
 enum SetupStep: Int, CaseIterable, Identifiable {
-    case welcome, move, microphone, accessibility, inputMonitoring, talkKey, model, tryIt, done
+    case welcome, move, microphone, accessibility, inputMonitoring, talkKey, model, liveText, tryIt, done
     var id: Int { rawValue }
 
     var label: String {
@@ -16,13 +16,14 @@ enum SetupStep: Int, CaseIterable, Identifiable {
         case .inputMonitoring: return "Noticing the key"
         case .talkKey: return "Talk key"
         case .model: return "Voice model"
+        case .liveText: return "Words as you talk"
         case .tryIt: return "Try it"
         case .done: return "Done"
         }
     }
 
     /// Steps that move on by themselves once done (you're usually in System Settings when they finish).
-    var autoAdvances: Bool { [.microphone, .accessibility, .inputMonitoring, .talkKey, .model].contains(self) }
+    var autoAdvances: Bool { [.microphone, .accessibility, .inputMonitoring, .talkKey, .model, .liveText].contains(self) }
 }
 
 let brand = Color(red: 0x34 / 255, green: 0x8F / 255, blue: 0x6B / 255)
@@ -122,6 +123,12 @@ struct SetupView: View {
                 Button("Start setup") { next() }.keyboardShortcut(.defaultAction).controlSize(.large).buttonStyle(.borderedProminent)
             case .done:
                 Button("Finish") { finish(openAtLogin) }.keyboardShortcut(.defaultAction).controlSize(.large).buttonStyle(.borderedProminent)
+            case .liveText:
+                if !state.isDone(.liveText) {
+                    Button("Skip") { Settings.inFieldText = false; next() }
+                        .help("Words show in a small bubble instead, and are typed each time you pause. You can turn this on later in Settings.")
+                }
+                Button("Next") { next() }.keyboardShortcut(.defaultAction).buttonStyle(.borderedProminent).disabled(!state.isDone(step))
             case .tryIt:
                 if !state.isDone(.tryIt) { Button("Skip") { next() } }
                 Button("Next") { next() }.keyboardShortcut(.defaultAction).buttonStyle(.borderedProminent).disabled(!state.isDone(step))
@@ -154,6 +161,7 @@ struct SetupView: View {
         case .inputMonitoring: inputMonitoring
         case .talkKey: talkKey
         case .model: model
+        case .liveText: liveText
         case .tryIt: tryIt
         case .done: done
         }
@@ -310,7 +318,28 @@ struct SetupView: View {
                 Hint("Nothing appeared? Click in the box first, then hold the key the whole time you talk. A small bubble at the bottom of the screen shows that yaptype is listening.")
             }
         }
-        .onAppear { state.prepareLiveText() }
+    }
+
+    private var liveText: some View {
+        StepPage(title: "Show your words as you talk",
+                 why: "yaptype can write your words straight into the text box while you talk, the way Apple's dictation does. macOS asks you once before it allows this.") {
+            Numbered(["Click **Turn on** below.",
+                      "System Settings opens and asks if yaptype may enable “yaptype live text”. Click **Enable**."])
+            if !state.liveText {
+                Button(state.liveTextPending ? "Ask again" : "Turn on") {
+                    Settings.inFieldText = true
+                    state.requestLiveText()
+                }
+                .controlSize(.large).buttonStyle(.borderedProminent)
+            }
+            Status(done: state.liveText,
+                   waiting: state.liveTextPending ? "Waiting for you to click Enable in System Settings…" : nil,
+                   ok: "Turned on")
+            if state.liveTextPending && !state.liveText {
+                Hint("Don't see it? Look for the System Settings window, or click **Ask again**.")
+            }
+            Hint("macOS warns that the developer “can access anything you type”. It shows that for every input method. yaptype's doesn't receive your key presses: it writes the words you dictate and reads the text around them, so yaptype can notice when you fix a word. Nothing leaves your Mac.")
+        }
     }
 
     private var done: some View {

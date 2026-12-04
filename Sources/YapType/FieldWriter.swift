@@ -39,9 +39,11 @@ enum FieldWriter {
         }
     }
 
-    /// Copy YapTypeIM into ~/Library/Input Methods, register it, turn it on and select it
-    /// (a palette input method: the keyboard layout stays as it is).
-    static func install(from bundle: URL? = nil) throws {
+    /// Copy YapTypeIM into ~/Library/Input Methods and register it (a palette input method: the keyboard
+    /// layout stays as it is). If it isn't on yet, ask macOS to turn it on: see `requestEnable`.
+    /// Returns whether it is on now.
+    @discardableResult
+    static func install(from bundle: URL? = nil) throws -> Bool {
         guard let src = bundle ?? bundledURL else { throw InstallError.notBundled }
         let fm = FileManager.default
         for app in NSRunningApplication.runningApplications(withBundleIdentifier: bundleID) { app.forceTerminate() }
@@ -50,9 +52,46 @@ enum FieldWriter {
         try fm.copyItem(at: src, to: installedURL)
         let rc = TISRegisterInputSource(installedURL as CFURL)
         guard rc == noErr else { throw InstallError.register(rc) }
-        guard let s = source() else { throw InstallError.notFound }
-        if !flag(s, kTISPropertyInputSourceIsEnabled) { TISEnableInputSource(s) }
-        select()
+        guard source() != nil else { throw InstallError.notFound }
+        if isEnabled { select(); return true }
+        requestEnable()
+        return false
+    }
+
+    /// macOS doesn't let an app turn on an input method that isn't Apple's. Asking opens System Settings ›
+    /// Keyboard, which shows "“yaptype” wants to enable “yaptype live text”" with an Enable button, and
+    /// nothing changes until you click it. `isEnabled` turns true once you do; then call `select()`.
+    static func requestEnable() {
+        guard let s = source() else { return }
+        refreshKeyboardSettingsCache()
+        let rc = TISEnableInputSource(s)
+        YapLog.write("live text: asked macOS to turn it on (\(rc))")
+    }
+
+    /// System Settings › Keyboard runs in a sandbox with its own cached list of installed input methods,
+    /// and macOS doesn't always rebuild that list when one is added. When the list doesn't have yaptype,
+    /// the Enable request is dropped without showing anything ("Invalid value on inputSourceToBeEnabled"
+    /// in the system log). If so, quit System Settings and delete that cache; it is rebuilt on next use.
+    private static func refreshKeyboardSettingsCache() {
+        var buf = [CChar](repeating: 0, count: Int(PATH_MAX))
+        guard confstr(_CS_DARWIN_USER_CACHE_DIR, &buf, buf.count) > 0 else { return }
+        let dir = URL(fileURLWithPath: String(cString: buf)).appendingPathComponent("com.apple.Keyboard-Settings.extension")
+        let fm = FileManager.default
+        let caches = ((try? fm.contentsOfDirectory(atPath: dir.path)) ?? [])
+            .filter { $0.hasPrefix("com.apple.IntlDataCache") }
+            .map { dir.appendingPathComponent($0) }
+        guard !caches.isEmpty else { return }
+        let id = Data(sourceID.utf8)
+        if caches.contains(where: { (try? Data(contentsOf: $0))?.range(of: id) != nil }) { return }
+
+        let settings = "com.apple.systempreferences"
+        for app in NSRunningApplication.runningApplications(withBundleIdentifier: settings) { app.terminate() }
+        let deadline = Date().addingTimeInterval(3)
+        while Date() < deadline, !NSRunningApplication.runningApplications(withBundleIdentifier: settings).isEmpty {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+        }
+        for c in caches { try? fm.removeItem(at: c) }
+        YapLog.write("live text: System Settings' list of input methods was out of date; cleared it")
     }
 
     static func select() {

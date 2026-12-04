@@ -49,6 +49,16 @@ struct GeneralTab: View {
                 toggle("Show words in the text box while I talk", $inField,
                        "Off: words show in a small bubble, and are typed each time you pause.")
                     .onChange(of: inField) { _, on in state.liveTextChanged(on) }
+                if inField && !state.liveText {
+                    HStack {
+                        Text(state.liveTextPending
+                             ? "Waiting for you to click Enable in System Settings. Until then, words show in the bubble."
+                             : "macOS hasn't allowed this yet, so words show in the bubble.")
+                            .font(.callout).foregroundStyle(.orange)
+                        Spacer()
+                        Button(state.liveTextPending ? "Ask again" : "Turn on") { state.requestLiveText() }
+                    }
+                }
                 toggle("Double-check when I let go", $finalCheck,
                        "Reads the whole recording once more and fixes words the live pass got wrong. Slightly more accurate.")
             } header: { Text("Talking") }
