@@ -1,0 +1,13 @@
+.build/
+dist/
+*.dmg
+.DS_Store
+.swiftpm/
+*.xcodeproj
+.env*
+*.pem
+*.p12
+*.keychain-db
+keychain.pass
+Recordings/
+*.pdf
