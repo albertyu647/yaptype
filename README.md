@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/albertyu647/yaptype/releases/latest/download/yaptype-1.0.dmg"><b>Download for Mac (12 MB)</b></a> ·
+  <a href="https://github.com/albertyu647/yaptype/releases/latest/download/yaptype-1.0.1.dmg"><b>Download for Mac (12 MB)</b></a> ·
   <a href="#install-step-by-step">Install</a> ·
   <a href="#how-it-compares">How it compares</a> ·
   <a href="#architecture">Architecture</a>
@@ -72,14 +72,14 @@ What yaptype doesn't do: there's no AI rewriting of your text (Superwhisper, Wis
 
 You need a Mac with Apple silicon (M1 or later) and macOS 15 or later.
 
-1. **Download** [yaptype-1.0.dmg](https://github.com/albertyu647/yaptype/releases/latest/download/yaptype-1.0.dmg).
+1. **Download** [yaptype-1.0.1.dmg](https://github.com/albertyu647/yaptype/releases/latest/download/yaptype-1.0.1.dmg).
 2. **Open the file you downloaded** (it's in your Downloads folder). A window shows **yaptype** and an **Applications** folder.
 3. **Drag yaptype onto Applications.**
 4. **Open your Applications folder and double-click yaptype.**
-5. **The first time only, macOS may stop it.** yaptype isn't notarized by Apple, because that needs a paid Apple Developer account. The code is all here to read or build yourself. If you see *"yaptype" Not Opened*:
+5. **The first time only, macOS may stop it.** yaptype isn't notarized by Apple, because that needs a paid Apple Developer account. The code is all here to read or build yourself. If you see *"yaptype.app" Not Opened*:
    1. Click **Done**.
    2. Open **System Settings** (Apple menu  → System Settings) and click **Privacy & Security** in the sidebar.
-   3. Scroll down to the message *"yaptype" was blocked…* and click **Open Anyway**.
+   3. Scroll down to the message *"yaptype.app" was blocked…* and click **Open Anyway**.
    4. Enter your Mac password if asked, then click **Open Anyway** once more.
 
    Apple explains this in [Open a Mac app from an unknown developer](https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unknown-developer-mh40616/mac).
@@ -137,7 +137,7 @@ flowchart LR
 git clone https://github.com/albertyu647/yaptype && cd yaptype
 ./package.sh                 # builds and signs dist/yaptype.app (Swift 6 toolchain, macOS 15+)
 open dist/yaptype.app
-./make-dmg.sh                # optional: dist/yaptype-1.0.dmg
+./make-dmg.sh                # optional: dist/yaptype-1.0.1.dmg
 
 swift build -c release --product edittest && .build/release/edittest   # text and edit-tracking checks
 ```

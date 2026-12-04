@@ -3,7 +3,7 @@
 # shortcut to Applications. Opening the app from the disk image works too: setup offers to move it.
 set -euo pipefail
 cd "${0:A:h}"
-VERSION=${VERSION:-1.0}
+VERSION=${VERSION:-1.0.1}
 [[ -d dist/yaptype.app ]] || { echo "run ./package.sh first"; exit 1; }
 STAGE=$(mktemp -d)
 WORK=$(mktemp -d)
