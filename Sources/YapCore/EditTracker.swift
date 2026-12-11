@@ -295,9 +295,15 @@ public struct CorrectionFilter {
         if caseOnly {
             return looksLikeTerm && fixed != fixed.lowercased() ? (true, "\(shape): capitals of a name or term") : no("capital at a sentence start")
         }
+        let heardWords = heard.split(separator: " ").map(String.init)
+        // The same letters, joined or split ("Yap type" → "yaptype", "Linked In" → "LinkedIn"): a name or
+        // term the recognizer broke into words, never a typo.
+        let letters = { (s: String) in s.lowercased().filter(\.isLetter) }
+        if heardWords.count != fixedWords.count, letters(heard) == letters(fixed) {
+            return (true, "\(shape): words joined or split into a term")
+        }
         // A lowercase non-word that is a misspelling of the word yaptype wrote ("the" → "thes") is a typo
         // made while editing, not a term.
-        let heardWords = heard.split(separator: " ").map(String.init)
         if fixed == fixed.lowercased(), !fixedWords.contains(where: { $0.contains(where: \.isNumber) }),
            heardWords.allSatisfy(isKnownWord),
            fixedWords.contains(where: { w in !isKnownWord(w) && guesses(w).contains { $0.caseInsensitiveCompare(heard) == .orderedSame || heardWords.contains($0) } }) {
@@ -306,6 +312,15 @@ public struct CorrectionFilter {
         let heardWasNonsense = heardWords.contains { !isKnownWord($0) }
         if looksLikeTerm { return (true, "\(shape): a name or term") }
         if heardWasNonsense { return (true, "\(shape): the app wrote a non-word") }
+        // Two real words that sound the same but are spelled differently ("cash" → "cache", "block" → "blog")
+        // are a mishearing, not a change of mind. Only the vowels changing ("run" → "ran") is grammar.
+        if heardWords.count == 1, fixedWords.count == 1 {
+            let h = Similarity.letters(heard), f = Similarity.letters(fixed)
+            let consonants = { (s: [Character]) in s.filter { !"aeiouy".contains($0) } }
+            if Similarity.soundKey(h) == Similarity.soundKey(f), consonants(h) != consonants(f) {
+                return (true, "\(shape): sounds the same, spelled differently")
+            }
+        }
         return no("ordinary dictionary words on both sides (wording)")
     }
 }

@@ -32,6 +32,22 @@ enum Settings {
         static let saveRecordings = "saveRecordings", recordingLimitMB = "recordingLimitMB"
         static let inFieldText = "inFieldText", voiceCommands = "voiceCommands", learnFromEdits = "learnFromEdits"
         static let talkKey = "talkKey", setupDone = "setupDone"
+        static let formatAddresses = "formatAddresses", formatTimes = "formatTimes", formatNumbers = "formatNumbers", formatDates = "formatDates"
+        static let formatCorrections = "formatCorrections", formatRepeats = "formatRepeats", dateStyle = "dateStyle"
+    }
+
+    /// Smart formatting: each kind has its own switch, all on unless turned off.
+    static var format: FormatOptions {
+        var o = FormatOptions()
+        func on(_ k: String) -> Bool { d.object(forKey: k) as? Bool ?? true }
+        o.addresses = on(Key.formatAddresses)
+        o.times = on(Key.formatTimes)
+        o.numbers = on(Key.formatNumbers)
+        o.dates = on(Key.formatDates)
+        o.corrections = on(Key.formatCorrections)
+        o.repeats = on(Key.formatRepeats)
+        o.dateStyle = DateStyle(rawValue: d.string(forKey: Key.dateStyle) ?? "") ?? .monthDay
+        return o
     }
 
     /// true: after you let go, the whole recording is transcribed again in one pass and any

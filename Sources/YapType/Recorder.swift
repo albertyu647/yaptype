@@ -2,14 +2,23 @@ import AVFoundation
 
 /// Microphone capture as 16 kHz mono Float32 chunks. The engine runs only while fn is held,
 /// so the mic indicator is on only while you dictate.
-final class Recorder {
+///
+/// Starting and stopping happen on a queue of their own, never on the main thread: asking macOS for the
+/// microphone can take many seconds (after headphones connect or disconnect, or when the audio system is
+/// busy), and on the main thread that froze yaptype until macOS called it not responding.
+final class Recorder: @unchecked Sendable {
     /// Called on a background audio thread with new 16 kHz samples.
     var onSamples: (([Float]) -> Void)?
 
     private var engine = AVAudioEngine()
     private var converter: AVAudioConverter?
     private let target = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: 16_000, channels: 1, interleaved: false)!
-    private(set) var isRunning = false
+    private var isRunning = false  // only touched on `queue`
+    private let queue = DispatchQueue(label: "yaptype.microphone", qos: .userInteractive)
+    private let lock = NSLock()
+    private var pendingStarts = 0
+    /// A start that hasn't finished yet (macOS is slow to hand over the microphone).
+    var isStarting: Bool { lock.withLock { pendingStarts > 0 } }
 
     static func requestPermission(_ done: @escaping (Bool) -> Void) {
         switch AVCaptureDevice.authorizationStatus(for: .audio) {
@@ -19,7 +28,23 @@ final class Recorder {
         }
     }
 
-    func start() throws {
+    /// Start the microphone; `done` runs on the main thread with nil once it's listening, or the error.
+    func start(_ done: @escaping @Sendable (Error?) -> Void) {
+        lock.withLock { pendingStarts += 1 }
+        queue.async { [self] in
+            var failure: Error?
+            do { try startNow() } catch { failure = error }
+            lock.withLock { pendingStarts -= 1 }
+            DispatchQueue.main.async { done(failure) }
+        }
+    }
+
+    /// Stop after any start still in progress.
+    func stop() {
+        queue.async { [self] in stopNow() }
+    }
+
+    private func startNow() throws {
         guard !isRunning else { return }
         engine = AVAudioEngine()  // fresh each time, so a newly plugged-in or chosen mic is picked up
         let input = engine.inputNode
@@ -37,7 +62,7 @@ final class Recorder {
         isRunning = true
     }
 
-    func stop() {
+    private func stopNow() {
         guard isRunning else { return }
         engine.inputNode.removeTap(onBus: 0)
         engine.stop()

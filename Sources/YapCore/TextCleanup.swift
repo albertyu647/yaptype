@@ -35,11 +35,15 @@ public struct TextCleanup: Sendable {
     public var wordList: [WordListEntry] = []
     /// Spoken punctuation ("question mark" → "?"), see VoiceCommands.
     public var voiceCommands = true
+    /// Emails, web addresses, times, dates, self-corrections and repeated words (see SmartFormat).
+    public var format: FormatOptions
 
-    public init(removeFillers: Bool = true, wordList: [WordListEntry] = [], voiceCommands: Bool = true) {
+    public init(removeFillers: Bool = true, wordList: [WordListEntry] = [], voiceCommands: Bool = true,
+                format: FormatOptions = .off) {
         self.removeFillers = removeFillers
         self.wordList = wordList
         self.voiceCommands = voiceCommands
+        self.format = format
     }
 
     static let fillerPattern = try! NSRegularExpression(
@@ -78,6 +82,7 @@ public struct TextCleanup: Sendable {
                 }
             }
         }
+        if format != .off { s = SmartFormat(format).apply(s) }
         s = s.trimmingCharacters(in: .whitespacesAndNewlines)
         return (s, endsWithMark)
     }

@@ -31,6 +31,13 @@ struct GeneralTab: View {
     @AppStorage(Settings.Key.finalCheck) private var finalCheck = true
     @AppStorage(Settings.Key.voiceCommands) private var voiceCommands = true
     @AppStorage(Settings.Key.removeFillers) private var removeFillers = true
+    @AppStorage(Settings.Key.formatAddresses) private var formatAddresses = true
+    @AppStorage(Settings.Key.formatTimes) private var formatTimes = true
+    @AppStorage(Settings.Key.formatNumbers) private var formatNumbers = true
+    @AppStorage(Settings.Key.formatDates) private var formatDates = true
+    @AppStorage(Settings.Key.formatCorrections) private var formatCorrections = true
+    @AppStorage(Settings.Key.formatRepeats) private var formatRepeats = true
+    @AppStorage(Settings.Key.dateStyle) private var dateStyle = DateStyle.monthDay.rawValue
     @AppStorage(Settings.Key.learnFromEdits) private var learn = true
     @AppStorage(Settings.Key.model) private var model = ModelChoice.parakeetUltra.rawValue
     @State private var atLogin = Permissions.opensAtLogin
@@ -70,6 +77,24 @@ struct GeneralTab: View {
                 toggle("Offer to remember words I correct", $learn,
                        "When you fix a word yaptype wrote, it asks whether to add it to your dictionary.")
             } header: { Text("Text") }
+
+            Section {
+                toggle("Emails and web addresses", $formatAddresses,
+                       "“john dot smith at gmail dot com” → john.smith@gmail.com, “example dot com slash pricing” → example.com/pricing")
+                toggle("Numbers", $formatNumbers,
+                       "“forty five seconds” → 45 seconds, “seven percent” → 7%. Numbers under ten stay as words unless a unit follows.")
+                toggle("Times", $formatTimes, "“ten thirty a m” → 10:30 AM")
+                toggle("Dates", $formatDates, nil)
+                if formatDates {
+                    Picker("Write dates as", selection: $dateStyle) {
+                        Text("October 15, 2026").tag(DateStyle.monthDay.rawValue)
+                        Text("15 October 2026").tag(DateStyle.dayMonth.rawValue)
+                    }
+                }
+                toggle("Fix it when I correct myself", $formatCorrections,
+                       "“Tuesday, no, Wednesday” → Wednesday. Also “sorry”, “actually”, “I mean”, between two days, dates, times or numbers.")
+                toggle("Remove words I say twice by accident", $formatRepeats, "“we we should” → we should")
+            } header: { Text("Smart formatting") }
 
             Section {
                 Toggle("Open yaptype when I log in", isOn: $atLogin)

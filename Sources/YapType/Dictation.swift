@@ -17,6 +17,7 @@ final class Dictation {
     private let finalCheck: Bool
     private let targetApp: NSRunningApplication?
     private let allowField: Bool
+    var allowsField: Bool { allowField }
 
     private let audioQueue = DispatchQueue(label: "yaptype.audio")
     private var samples: [Float] = []  // guarded by audioQueue
@@ -39,6 +40,8 @@ final class Dictation {
     private var started = Date()
     private var stopped = false
     private var finishTimer: Timer?
+    /// The text around the caret when the first words came (nil: the field didn't say).
+    private var context: CaretContext?
 
     var onFinished: ((_ text: String, _ audio: [Float], _ info: [String: Any]) -> Void)?
     var trace: ((String) -> Void)?
@@ -87,19 +90,70 @@ final class Dictation {
     @MainActor
     private func decideOutput() -> Output {
         guard output == .undecided else { return output }
-        if allowField, Typer.dryRunBuffer == nil, !Typer.secureInputOn, let s = FieldWriter.status(), s.active,
-           s.app == targetApp?.bundleIdentifier, FieldWriter.begin()?.ok == true
-        {
-            output = .field
+        var why = ""
+        if !allowField {
+            why = "words in the text box is off or not allowed"
+        } else if Typer.dryRunBuffer != nil {
+            why = "test run"
+        } else if Typer.secureInputOn {
+            why = "a password field has secure input on"
+        } else if let s = FieldWriter.status() {
+            if !s.active { why = "the input method isn't connected to a field" }
+            else if s.app != targetApp?.bundleIdentifier { why = "the input method is connected to \(s.app), not \(targetApp?.bundleIdentifier ?? "?")" }
+            else if FieldWriter.begin()?.ok != true { why = "the field didn't accept the input method" }
         } else {
-            output = .keys
+            why = "the input method didn't answer"
+        }
+        output = why.isEmpty ? .field : .keys
+        context = readContext()
+        if context == nil { trace?("caret context: unknown") }
+        if !why.isEmpty, allowField, Typer.dryRunBuffer == nil {
+            YapLog.write("live text: showing this dictation in the bubble: \(why)")
         }
         trace?("output: \(output == .field ? "in the field (input method)" : "key events")")
         return output
     }
 
+    /// What's around the caret: through the input method when it is connected, else accessibility.
     @MainActor
-    private func showInField(_ text: String) {
+    private func readContext() -> CaretContext? {
+        if Typer.dryRunBuffer != nil { return nil }
+        if output == .field, let r = FieldWriter.read(), r.ok, r.selection.location != NSNotFound {
+            let s = r.text as NSString
+            let caret = r.selection.location - r.textAt
+            let end = caret + r.selection.length
+            if caret >= 0, end <= s.length {
+                let rest = s.substring(from: end)
+                return CaretContext(before: s.substring(to: caret), after: rest.isEmpty && r.length < 0 ? nil : rest)
+            }
+        }
+        guard let pid = targetApp?.processIdentifier, AXIsProcessTrusted(),
+              let el = EditWatcher.focusedElement(pid: pid), let value = EditWatcher.value(of: el),
+              let sel = EditWatcher.selection(of: el) else { return nil }
+        let s = value as NSString
+        guard sel.location != NSNotFound, sel.location + sel.length <= s.length else { return nil }
+        return CaretContext(before: s.substring(to: sel.location), after: s.substring(from: sel.location + sel.length))
+    }
+
+    /// `text` fitted to the caret: a space after a word, capitals only at a sentence start.
+    private func fitted(_ text: String, final: Bool = false) -> String {
+        guard let context, !text.isEmpty else { return text }
+        return context.fit(text, final: final, isKnownWord: SpellCheck.isKnown)
+    }
+
+    /// Change what's on screen from `a` to `b` with key events, fixing only the part that differs.
+    @MainActor
+    private func retype(from a: String, to b: String) {
+        let x = Array(a), y = Array(b)
+        var p = 0
+        while p < x.count, p < y.count, x[p] == y[p] { p += 1 }
+        Typer.backspace(x.count - p)
+        if p < y.count { Typer.type(String(y[p...])) }
+    }
+
+    @MainActor
+    private func showInField(_ natural: String) {
+        let text = fitted(natural)
         guard output == .field, !fieldLost, text != shown, canTypeHere else { return }
         let r = FieldWriter.show(text)
         if r?.ok == true {
@@ -133,8 +187,16 @@ final class Dictation {
         let (drop, add) = TextCleanup.join(previous: typed, next: text, keepEnd: typedEndsWithSpokenMark)
         typedEndsWithSpokenMark = phrase.endsWithSpokenMark
         if decideOutput() == .keys, canTypeHere {
-            Typer.backspace(drop)
-            Typer.type(add.hasPrefix(" ") && typed.isEmpty ? String(add.dropFirst()) : add)
+            if typed.isEmpty {
+                Typer.type(fitted(add.trimmingCharacters(in: .whitespaces)))
+            } else {
+                // Keep the fitted start when the join rewrites it (a short first phrase).
+                let before = fitted(typed)
+                var after = typed
+                if drop > 0 { after.removeLast(min(drop, after.count)) }
+                after += add
+                retype(from: before, to: fitted(after))
+            }
         }
         if drop > 0 { typed.removeLast(min(drop, typed.count)) }
         typed += typed.isEmpty ? add.trimmingCharacters(in: .whitespaces) : add
@@ -236,11 +298,7 @@ final class Dictation {
     private func replaceTyped(with final: String) {
         guard !final.isEmpty, final != typed else { return }
         guard !userTyped, canTypeHere else { return }  // never fight the user's own edits
-        let a = Array(typed), b = Array(final)
-        var p = 0
-        while p < a.count, p < b.count, a[p] == b[p] { p += 1 }
-        Typer.backspace(a.count - p)
-        Typer.type(String(b[p...]))
+        retype(from: fitted(typed), to: fitted(final))
         typed = final
     }
 
@@ -254,7 +312,7 @@ final class Dictation {
             return
         }
         if output == .field {
-            if endsSentence { text += " " }
+            if context != nil { text = fitted(text, final: true) } else if endsSentence { text += " " }
             let r = canTypeHere && !fieldLost ? FieldWriter.commit(text) : nil
             if r?.ok == true {
                 info["delivered"] = true
@@ -267,11 +325,15 @@ final class Dictation {
                 Typer.copyToClipboard(typed)
                 hud.show(.problem("Text copied to clipboard (the field closed before yaptype finished)"))
             }
-            typed = text
+            typed = Self.dropLeadingSpaces(text)
             return
         }
         if canTypeHere {
-            if endsSentence { Typer.type(" "); text += " " }
+            if context != nil {
+                let done = fitted(text, final: true)
+                if !userTyped { retype(from: fitted(text), to: done) }
+                text = done
+            } else if endsSentence { Typer.type(" "); text += " " }
             info["delivered"] = Typer.dryRunBuffer == nil
             hud.show(.done(String(format: "Done · %.1f s", Double(audio.count) / 16_000)))
         } else {
@@ -280,7 +342,11 @@ final class Dictation {
                 ? "Password field: text copied to clipboard instead"
                 : "You switched apps: text copied to clipboard"))
         }
-        typed = text
+        typed = Self.dropLeadingSpaces(text)
+    }
+
+    private static func dropLeadingSpaces(_ s: String) -> String {
+        String(s.drop { $0 == " " })
     }
 
     /// fn was part of a shortcut or a stray tap: throw the recording away.

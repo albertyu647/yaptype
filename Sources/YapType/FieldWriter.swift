@@ -94,6 +94,18 @@ enum FieldWriter {
         YapLog.write("live text: System Settings' list of input methods was out of date; cleared it")
     }
 
+    /// Apps (Chrome especially) sometimes leave the input method disconnected from the field you're in,
+    /// for instance after a page swaps its text box. Turning it off and on again in place makes macOS
+    /// connect it to the focused field. Called when fn goes down, well before the first words are shown.
+    static func reconnectIfNeeded(for app: NSRunningApplication?) {
+        guard let app, app.bundleIdentifier != Bundle.main.bundleIdentifier, isEnabled else { return }
+        if let s = status(), s.active, s.app == app.bundleIdentifier { return }
+        guard let s = source() else { return }
+        TISDeselectInputSource(s)
+        TISSelectInputSource(s)
+        YapLog.write("live text: input method wasn't connected to the field; reconnected it")
+    }
+
     static func select() {
         guard let s = source(), flag(s, kTISPropertyInputSourceIsEnabled), !flag(s, kTISPropertyInputSourceIsSelected) else { return }
         TISSelectInputSource(s)

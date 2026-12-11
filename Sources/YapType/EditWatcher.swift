@@ -43,6 +43,13 @@ final class EditWatcher {
     var recordingDir: URL?
 
     var onDone: ((_ corrections: [Correction]) -> Void)?
+    /// Changed spots that have sat still for `settleTime`, handed over while the watch goes on, so the
+    /// offer to remember a word comes right after you fix it instead of when you leave the field.
+    var onSettled: ((_ corrections: [Correction]) -> Void)?
+    /// Changed spots already handed to `onSettled` (CorrectionFilter.pairKey).
+    private(set) var settledKeys: Set<String> = []
+    private var lastChange = Date()
+    static let settleTime: TimeInterval = 2
 
     static let pollInterval: TimeInterval = 0.4
     static let maxDuration: TimeInterval = 180
@@ -140,6 +147,8 @@ final class EditWatcher {
 
     /// Look at the field's text if it changed; end the watch once the dictation has been gone a moment.
     private func see(_ text: String, _ look: () -> Int) {
+        if text != lastView { lastChange = Date() }
+        defer { handOverSettled() }
         if text != lastView {
             if look() == 0 {
                 if goneSince == nil {
@@ -152,6 +161,14 @@ final class EditWatcher {
             }
         }
         if let g = goneSince, Date().timeIntervalSince(g) > Self.goneGrace { finish("dictated text gone", report: true) }
+    }
+
+    private func handOverSettled() {
+        guard !finished, goneSince == nil, Date().timeIntervalSince(lastChange) >= Self.settleTime else { return }
+        let new = tracker.corrections.filter { !settledKeys.contains(CorrectionFilter.pairKey($0)) }
+        guard !new.isEmpty else { return }
+        for c in new { settledKeys.insert(CorrectionFilter.pairKey(c)) }
+        onSettled?(new)
     }
 
     private func away(_ why: String, grace: TimeInterval = EditWatcher.focusGrace) {

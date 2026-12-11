@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/albertyu647/yaptype/releases/latest/download/yaptype-1.0.2.dmg"><b>Download for Mac (12 MB)</b></a> ·
+  <a href="https://github.com/albertyu647/yaptype/releases/latest/download/yaptype-1.0.3.dmg"><b>Download for Mac (12 MB)</b></a> ·
   <a href="#install-step-by-step">Install</a> ·
   <a href="#how-it-compares">How it compares</a> ·
   <a href="#architecture">Architecture</a>
@@ -43,6 +43,8 @@ What I wanted was narrow: hold a key, talk, watch the words land in the box I'm 
 - **It learns the words you correct.** After a dictation, yaptype keeps watching that text box for a few minutes. If you replace a word it wrote ("Dorvro" → "Darvaro"), it asks whether to add the correction to your dictionary. A spell-checker filter skips typo fixes and rewrites, so it doesn't ask about every edit. Wispr Flow has a similar auto-learn feature, but it runs in the cloud; yaptype does this locally and asks before adding anything.
 - **The clipboard is left alone.** Text goes in through the input method, or as typed keys in the few places an input method can't reach. The clipboard is only used as a last resort, for example when you switch apps before the text lands, and yaptype tells you when it does.
 - **Spoken punctuation that knows when you're talking about punctuation.** "Is it ready question mark" becomes "Is it ready?". "Add a comma after that" stays as words, and so do "the trial period" and "colon cancer".
+- **Smart formatting, with rules instead of an AI rewrite.** "john dot smith at gmail dot com" becomes john.smith@gmail.com, "ten thirty a m" becomes 10:30 AM, "the fifteenth of October" becomes October 15, "forty five seconds" becomes 45 seconds, "Tuesday, no, Wednesday" becomes Wednesday, and "we we should" becomes "we should". Each kind is one general rule over word lists and only fires on clear evidence, so "we met at the office" and "the dot com bubble" stay as said. Across 541 of my own saved dictations it changed 15 spots, all of them correctly, and accuracy on the listening test was unchanged. Each kind has its own switch.
+- **Text fits where your cursor is.** Dictate right after a word and yaptype adds the space; after a period it starts with a capital; mid-sentence it starts lowercase (names and "I" keep theirs); dropped into the middle of a sentence, it leaves off the closing period.
 - **A dictionary with acoustic boosting.** Names and jargon you add are boosted in the recognizer itself (FluidAudio's vocabulary boosting), and "heard as" spellings are replaced afterwards. It starts with words most people say and models often split: ChatGPT, GitHub, macOS, Claude, YouTube and so on.
 - **Its windows stay out of your way.** The listening bubble and the "add to dictionary?" card avoid the text box, the lines around your cursor, and the mouse pointer.
 - **Setup is guided, step by step.** Each permission gets its own page with numbered instructions. The page notices when you've flipped the switch in System Settings and moves on by itself. It ends with a test box where you dictate your first sentence.
@@ -72,7 +74,7 @@ What yaptype doesn't do: there's no AI rewriting of your text (Superwhisper, Wis
 
 You need a Mac with Apple silicon (M1 or later) and macOS 15 or later.
 
-1. **Download** [yaptype-1.0.2.dmg](https://github.com/albertyu647/yaptype/releases/latest/download/yaptype-1.0.2.dmg).
+1. **Download** [yaptype-1.0.3.dmg](https://github.com/albertyu647/yaptype/releases/latest/download/yaptype-1.0.3.dmg).
 2. **Open the file you downloaded** (it's in your Downloads folder). A window shows **yaptype** and an **Applications** folder.
 3. **Drag yaptype onto Applications.**
 4. **Open your Applications folder and double-click yaptype.**
@@ -111,7 +113,7 @@ flowchart LR
     K[Hold fn] --> M[Microphone<br/>16 kHz]
     M --> S[Pause detector<br/>cuts phrases]
     S --> P[Parakeet on the<br/>Neural Engine]
-    P --> C[Cleanup<br/>fillers, punctuation,<br/>dictionary]
+    P --> C[Cleanup<br/>fillers, punctuation,<br/>dictionary, formatting]
     C --> F[Input method<br/>live underlined text]
     R[Let go] --> W[Whole recording,<br/>one more pass]
     W --> D[Diff: swap only<br/>changed words]
@@ -137,9 +139,10 @@ flowchart LR
 git clone https://github.com/albertyu647/yaptype && cd yaptype
 ./package.sh                 # builds and signs dist/yaptype.app (Swift 6 toolchain, macOS 15+)
 open dist/yaptype.app
-./make-dmg.sh                # optional: dist/yaptype-1.0.2.dmg (installs dmgbuild into .build/ the first time)
+./dev.sh                     # day to day: build, replace /Applications/yaptype.app and restart it
+./make-dmg.sh                # optional: dist/yaptype-1.0.3.dmg (installs dmgbuild into .build/ the first time)
 
-swift build -c release --product edittest && .build/release/edittest   # text and edit-tracking checks
+swift build -c release --product edittest && .build/release/edittest   # text, formatting and edit-tracking checks
 ```
 
 Without the release signing key, `package.sh` signs ad-hoc. The app works the same, but macOS asks for the permissions again after every rebuild, because it ties them to the signature.
@@ -153,9 +156,11 @@ Sources/YapType/      the app: setup and settings windows, dictation, input-meth
 Sources/YapCore/      speech engine, phrase segmenter, text cleanup, spoken punctuation, edit tracker
 Sources/YapTypeIM/    the input method that shows live text in other apps' fields
 Sources/yapbench/     benchmark: models and live vs final pass on your own clips
-Sources/edittest/     checks for edit tracking, spoken punctuation and panel placement
+Sources/edittest/     checks for edit tracking, spoken punctuation, formatting and panel placement;
+                      format-cases.txt is the table of "model writes => yaptype writes" cases
 art/                  app icon and the disk image window's background (SVG sources and renders)
 package.sh            build and sign the app
+dev.sh                build, install over /Applications/yaptype.app and restart (for development)
 make-dmg.sh           build the disk image
 dmg-settings.py       the disk image window's layout
 ```

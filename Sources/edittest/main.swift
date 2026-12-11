@@ -10,6 +10,19 @@ func known(_ w: String) -> Bool {
 func guesses(_ w: String) -> [String] {
     NSSpellChecker.shared.guesses(forWordRange: NSRange(location: 0, length: (w as NSString).length), in: w, language: "en", inSpellDocumentWithTag: 0) ?? []
 }
+// `edittest --format-json in.json out.json`: smart-format every text in a {id: text} or {id: {"text": …}} file.
+if CommandLine.arguments.count == 4, CommandLine.arguments[1] == "--format-json" {
+    let data = try! Data(contentsOf: URL(fileURLWithPath: CommandLine.arguments[2]))
+    let obj = try! JSONSerialization.jsonObject(with: data) as! [String: Any]
+    var out: [String: Any] = [:]
+    for (k, v) in obj {
+        if let t = v as? String { out[k] = SmartFormat().apply(t) }
+        else if var d = v as? [String: Any], let t = d["text"] as? String { d["text"] = SmartFormat().apply(t); out[k] = d }
+    }
+    try! JSONSerialization.data(withJSONObject: out, options: [.prettyPrinted, .sortedKeys]).write(to: URL(fileURLWithPath: CommandLine.arguments[3]))
+    exit(0)
+}
+
 let filter = CorrectionFilter(isKnownWord: known, guesses: guesses)
 var failures = 0
 
@@ -179,6 +192,57 @@ joined("Is it ready.", "? Then we ship it.", keepEnd: false, "Is it ready? Then 
 joined("Is it ready?", "then we ship it.", keepEnd: true, "Is it ready? Then we ship it.")
 joined("First this,", "Then that.", keepEnd: true, "First this, then that.")
 joined("We could ship it?", "and then test.", keepEnd: false, "We could ship it and then test.")
+
+let d9 = "I am building Yap type this week."
+check("words joined into a name (Yap type → yaptype)", dictated: d9, views: [
+    full(d9),
+    full("I am building yaptype this week."),
+], expect: ["Yap type→yaptype"])
+
+for (heard, fixed, offer) in [("cash", "cache", true), ("block", "blog", true), ("run", "ran", false), ("today", "tomorrow", false)] {
+    let d = "I think it was the \(heard) issue again."
+    check("\(heard) → \(fixed) \(offer ? "offered" : "not offered")", dictated: d, views: [
+        full(d), full(d.replacingOccurrences(of: " \(heard) ", with: " \(fixed) ")),
+    ], expect: offer ? ["\(heard)→\(fixed)"] : [])
+}
+
+// Fitting dictated words to the text around the caret.
+func fitCheck(_ before: String, _ after: String?, _ text: String, _ expect: String) {
+    let got = CaretContext(before: before, after: after).fit(text, final: true, isKnownWord: known)
+    let ok = got == expect
+    if !ok { failures += 1 }
+    print("\(ok ? "ok  " : "FAIL") caret: \(before.debugDescription)|\((after ?? "?").debugDescription) + \(text.debugDescription) → \(got.debugDescription)\(ok ? "" : "  (expected \(expect.debugDescription))")")
+}
+fitCheck("", "", "Hello there.", "Hello there. ")
+fitCheck("I wrote this", "", "And then left.", " and then left. ")
+fitCheck("I wrote this.", "", "then I left.", " Then I left. ")
+fitCheck("I wrote this. ", "", "then I left.", "Then I left. ")
+fitCheck("Hey team, ", "", "The rollout is done.", "the rollout is done. ")
+fitCheck("Hey team, ", "", "Claude is done.", "Claude is done. ")
+fitCheck("Hey team, ", "", "I think so.", "I think so. ")
+fitCheck("Hey team, ", "", "FAQ page is down.", "FAQ page is down. ")
+fitCheck("Notes:\n", "", "buy milk", "Buy milk")
+fitCheck("He said (", ")", "Maybe later", "maybe later")
+fitCheck("Please talk to ", "about it.", "The team.", "the team ")
+fitCheck("Please talk to", " about it.", "The team.", " the team")
+fitCheck("I said \"", "", "go home.", "I said".isEmpty ? "" : "go home. ")
+fitCheck("Hello ", "world.", "Big.", "big ")
+fitCheck("Is it ready?", nil, "yes it is.", " Yes it is. ")
+fitCheck("She said \"", "\"", "Go home.", "Go home.")
+
+// Smart formatting: every case in format-cases.txt.
+let casesURL = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("format-cases.txt")
+for line in (try? String(contentsOf: casesURL, encoding: .utf8))?.components(separatedBy: "\n") ?? [] {
+    guard !line.hasPrefix("#"), let sep = line.range(of: "  =>  ") else { continue }
+    var input = String(line[..<sep.lowerBound])
+    let expect = String(line[sep.upperBound...])
+    var options = FormatOptions()
+    if input.hasPrefix("dayMonth: ") { input.removeFirst(10); options.dateStyle = .dayMonth }
+    let got = SmartFormat(options).apply(input)
+    let ok = got == expect
+    if !ok { failures += 1 }
+    print("\(ok ? "ok  " : "FAIL") format: \(input.debugDescription) → \(got.debugDescription)\(ok ? "" : "  (expected \(expect.debugDescription))")")
+}
 
 print(failures == 0 ? "\nall passed" : "\n\(failures) failed")
 exit(failures == 0 ? 0 : 1)

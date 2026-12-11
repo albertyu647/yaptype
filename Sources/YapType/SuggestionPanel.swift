@@ -120,7 +120,8 @@ final class SuggestionPanel {
         pairLabel.attributedStringValue = pair
         detailLabel.stringValue = "You changed this after yaptype typed it. Add it to your dictionary, and yaptype writes “\(c.fixed)” the next time it hears “\(c.heard)”."
         countLabel.stringValue = queue.isEmpty ? "" : "1 of \(queue.count + 1)"
-        place()
+        // The next card in a row takes the same spot: your pointer is still where you clicked.
+        if panel.isVisible { placeInSameSpot() } else { place() }
         panel.orderFrontRegardless()
         remaining = Self.showFor
         timer?.invalidate()
@@ -155,6 +156,16 @@ final class SuggestionPanel {
         let (_, frame) = PanelPlacement.choose(size: CGSize(width: Self.width, height: height), in: screen.visibleFrame,
                                                avoid: ctx?.avoid ?? [])
         panel.setFrame(frame, display: true)
+        panel.invalidateShadow()
+    }
+
+    /// Keep the card's top edge and left side where they are; only its height follows the new text.
+    private func placeInSameSpot() {
+        guard let content = panel.contentView else { return }
+        content.layoutSubtreeIfNeeded()
+        let height = max(120, content.fittingSize.height)
+        let old = panel.frame
+        panel.setFrame(NSRect(x: old.minX, y: old.maxY - height, width: Self.width, height: height), display: true)
         panel.invalidateShadow()
     }
 

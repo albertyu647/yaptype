@@ -34,7 +34,7 @@ final class SimulateDelegate: NSObject, NSApplicationDelegate {
             do {
                 let audio = try AudioConverter().resampleAudioFile(URL(fileURLWithPath: self.path))
                 let engine = try await SpeechEngine.load(Settings.model)
-                try? await engine.setVocabulary(Settings.loadWordList())
+                try? await engine.setVocabulary(AppDelegate.boostList(Settings.loadWordList()))
                 if self.field {
                     // `--test-app ID`: the test script has checked that app is showing a test page.
                     let allowed = ["com.apple.TextEdit"] + (CommandLine.arguments.firstIndex(of: "--test-app").flatMap {
@@ -47,7 +47,7 @@ final class SimulateDelegate: NSObject, NSApplicationDelegate {
                 }
                 Typer.log = { [weak self] s in self?.say(s) }
                 let d = Dictation(engine: engine, hud: self.hud,
-                                  cleanup: TextCleanup(removeFillers: true, wordList: Settings.loadWordList(), voiceCommands: Settings.voiceCommands),
+                                  cleanup: TextCleanup(removeFillers: true, wordList: AppDelegate.rewriteList(Settings.loadWordList()), voiceCommands: Settings.voiceCommands, format: Settings.format),
                                   finalCheck: self.finalCheck, allowField: self.field)
                 d.trace = { [weak self] s in self?.say(s) }
                 d.onFinished = { [weak self, weak d] text, _, info in

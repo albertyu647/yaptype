@@ -9,7 +9,7 @@ cd "${0:A:h}"
 # certificate, so rebuilds keep them. An ad-hoc signature changes with every build and loses them.
 SIGNING_DIR=${SIGNING_DIR:-$HOME/.yaptype-signing}
 SIGN_ID=${SIGN_ID:-52A79BC6EF0B89642F072B97ED6E767360045424}
-VERSION=${VERSION:-1.0.2}
+VERSION=${VERSION:-1.0.3}
 KC="$SIGNING_DIR/yaptype.keychain-db"
 if [[ -f "$KC" && -f "$SIGNING_DIR/keychain.pass" ]] && security unlock-keychain -p "$(cat "$SIGNING_DIR/keychain.pass")" "$KC" 2>/dev/null \
    && security find-identity -p codesigning "$KC" | grep -q "$SIGN_ID"; then

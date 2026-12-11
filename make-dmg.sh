@@ -6,7 +6,7 @@
 # instead of scripting Finder. It's installed into .build/ on first run.
 set -euo pipefail
 cd "${0:A:h}"
-VERSION=${VERSION:-1.0.2}
+VERSION=${VERSION:-1.0.3}
 [[ -d dist/yaptype.app ]] || { echo "run ./package.sh first"; exit 1; }
 VENV=.build/dmgbuild-venv
 [[ -x $VENV/bin/dmgbuild ]] || { python3 -m venv $VENV && $VENV/bin/pip install -q "dmgbuild==2.0.0"; }

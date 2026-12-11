@@ -198,7 +198,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 }
                 let e = try await SpeechEngine.load(model) { report(0.15 + $0 * 0.85) }
                 guard !Task.isCancelled else { return }
-                do { try await e.setVocabulary(self.wordList) } catch { YapLog.write("dictionary boost: \(error.localizedDescription)") }
+                do { try await e.setVocabulary(Self.boostList(self.wordList)) } catch { YapLog.write("dictionary boost: \(error.localizedDescription)") }
                 self.engine = e
                 self.state.model = .ready
                 YapLog.write("model ready")
@@ -213,6 +213,37 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                     : "The download stopped (\(error.localizedDescription)). Check that your Mac is connected to the internet, then click Try again.")
             }
             self.refreshStatus()
+        }
+    }
+
+    /// Which "heard as" forms get replaced every time. A single everyday word ("block" for "blog") is one
+    /// you'll sometimes really mean, so it is never swapped blindly: it only nudges the recognizer toward
+    /// your word, which weighs how the audio actually sounded. Forms that aren't words ("Hobswat") or are
+    /// several words ("java script") are always replaced.
+    static func rewriteList(_ list: [WordListEntry]) -> [WordListEntry] {
+        list.map { e in
+            var e = e
+            e.spokenForms = e.spokenForms.filter { !isEverydayWord($0, for: e.output) }
+            return e
+        }
+    }
+
+    /// A lowercase dictionary word you could mean on its own ("block", "cloud", "scale"). Not: names and
+    /// acronyms ("KG", "Claud"), several words, a spelling-only fix ("wifi" → "Wi-Fi"), or a filter entry
+    /// whose output is in brackets, which should always replace.
+    private static func isEverydayWord(_ form: String, for output: String) -> Bool {
+        let letters = { (s: String) in s.lowercased().filter(\.isLetter) }
+        guard !output.contains("["), letters(form) != letters(output),
+              form == form.lowercased(), !form.contains(" "), form.allSatisfy(\.isLetter) else { return false }
+        return SpellCheck.isKnown(form)
+    }
+
+    /// Entries with an everyday-word "heard as" form rely on the recognizer's boosting (see `rewriteList`).
+    static func boostList(_ list: [WordListEntry]) -> [WordListEntry] {
+        list.map { e in
+            var e = e
+            if rewriteList([e])[0].spokenForms.count < e.spokenForms.count { e.boost = true }
+            return e
         }
     }
 
@@ -237,8 +268,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             return
         }
         let d = Dictation(engine: engine, hud: hud,
-                          cleanup: TextCleanup(removeFillers: Settings.removeFillers, wordList: wordList,
-                                               voiceCommands: Settings.voiceCommands),
+                          cleanup: TextCleanup(removeFillers: Settings.removeFillers, wordList: Self.rewriteList(wordList),
+                                               voiceCommands: Settings.voiceCommands, format: Settings.format),
                           finalCheck: Settings.finalCheck,
                           allowField: Settings.inFieldText && FieldWriter.isEnabled)
         d.onFinished = { [weak self, weak d] text, audio, info in
@@ -251,16 +282,39 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 self.watchEdits(text: text, info: info, app: d?.target, recordingDir: dir)
             }
         }
+        guard !recorder.isStarting else {
+            // The last start is still waiting on macOS; another one would only queue up behind it.
+            hud.show(.problem("The microphone isn't answering yet. Try again in a moment."))
+            YapLog.write("mic: still waiting for macOS to start the microphone")
+            return
+        }
         current = d
         fnDownAt = Date()
         locator.begin(app: NSWorkspace.shared.frontmostApplication)
-        do {
-            try recorder.start()
-            hud.show(.listening(preview: ""))
-            setIcon(listening: true)
-        } catch {
-            current = nil
-            hud.show(.problem("The microphone didn't start: \(error.localizedDescription)"))
+        if d.allowsField { FieldWriter.reconnectIfNeeded(for: NSWorkspace.shared.frontmostApplication) }
+        hud.show(.listening(preview: ""))
+        setIcon(listening: true)
+        let asked = Date()
+        // Normally the microphone is on in a few hundredths of a second. If macOS is slow, say so.
+        let slow = DispatchWorkItem { [weak self, weak d] in
+            guard let self, let d, self.current === d else { return }
+            self.hud.show(.loading("Waiting for the microphone…"))
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1, execute: slow)
+        recorder.start { [weak self, weak d] error in
+            MainActor.assumeIsolated {
+                slow.cancel()
+                let ms = Int(Date().timeIntervalSince(asked) * 1000)
+                if ms > 1000 { YapLog.write("mic: macOS took \(ms) ms to start the microphone") }
+                guard let self, let d else { return }
+                if let error {
+                    YapLog.write("mic: didn't start: \(error.localizedDescription)")
+                    if self.current === d { self.current = nil; self.setIcon(listening: false); d.cancel() }
+                    self.hud.show(.problem("The microphone didn't start: \(error.localizedDescription)"))
+                } else if self.current === d, ms > 1000 {
+                    self.hud.show(.listening(preview: ""))
+                }
+            }
         }
     }
 
@@ -311,8 +365,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             guard let self else { return }
             if let w, self.watcher === w { self.watcher = nil }
             if let w, let dir = w.recordingDir { self.saveAfterEdits(w, found, to: dir) }
-            self.offerCorrections(found)
+            let already = w?.settledKeys ?? []
+            self.offerCorrections(found.filter { !already.contains(CorrectionFilter.pairKey($0)) })
         }
+        w.onSettled = { [weak self] settled in self?.offerCorrections(settled) }
         watcher = w
         w.start()
     }
@@ -384,7 +440,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         vocabTask = Task { @MainActor in
             try? await Task.sleep(nanoseconds: 800_000_000)
             guard !Task.isCancelled, let engine = self.engine else { return }
-            do { try await engine.setVocabulary(self.wordList) } catch { YapLog.write("dictionary boost: \(error.localizedDescription)") }
+            do { try await engine.setVocabulary(Self.boostList(self.wordList)) } catch { YapLog.write("dictionary boost: \(error.localizedDescription)") }
         }
         return true
     }

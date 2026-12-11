@@ -1,0 +1,103 @@
+# Smart formatting cases: what the speech model writes  =>  what yaptype should write.
+# Checked by edittest. Add a case here before changing a rule. "dayMonth:" in front uses that date style.
+
+# Emails, web addresses, paths
+Send it to John.smith at gmail.com.  =>  Send it to john.smith@gmail.com.
+send it to john dot smith at gmail dot com  =>  send it to john.smith@gmail.com
+Email me at sarah at company dot io.  =>  Email me at sarah@company.io.
+My address is jane underscore doe at outlook dot com  =>  My address is jane_doe@outlook.com
+The page is fermianresearch.com slash data.  =>  The page is fermianresearch.com/data.
+Go to github dot com slash yaptype slash releases  =>  Go to github.com/yaptype/releases
+It's on example dot co dot uk  =>  It's on example.co.uk
+Check docs dot python dot org.  =>  Check docs.python.org.
+I work at google dot com  =>  I work at google.com
+Meet me at google dot com tomorrow  =>  Meet me at google.com tomorrow
+That was the dot com bubble.  =>  That was the dot com bubble.
+We met at the office.  =>  We met at the office.
+Amazon.com is down.  =>  Amazon.com is down.
+Look at Node.js and the docs.  =>  Look at Node.js and the docs.
+I'm at home, dot com was a joke.  =>  I'm at home, dot com was a joke.
+
+# Times
+The standup moves to 10.30am.  =>  The standup moves to 10:30 AM.
+The stand-up moves to 10.30am.  =>  The stand-up moves to 10:30 AM.
+Call me at 3pm  =>  Call me at 3 PM
+Call me at 3 p.m. Then we eat.  =>  Call me at 3 PM. Then we eat.
+Wake up at 7 a.m.  =>  Wake up at 7 AM.
+It starts at 9:05 am sharp  =>  It starts at 9:05 AM sharp
+the standup moves to ten thirty a m  =>  the standup moves to 10:30 AM
+Let's do four fifteen pm  =>  Let's do 4:15 PM
+lunch at twelve oh five p m  =>  lunch at 12:05 PM
+Which one am I?  =>  Which one am I?
+I am 5 am I right  =>  I am 5 AM I right
+It costs $5.  =>  It costs $5.
+Grew 3.5 percent.  =>  Grew 3.5 percent.
+Meet at noon.  =>  Meet at noon.
+
+# Numbers
+can you pull out a forty five second long section, approximately  =>  can you pull out a 45 second long section, approximately
+Wait forty-five minutes.  =>  Wait 45 minutes.
+A thirty second clip.  =>  A thirty second clip.
+The twenty first century.  =>  The twenty first century.
+Give me five minutes.  =>  Give me 5 minutes.
+Hold on one second.  =>  Hold on one second.
+I have three kids.  =>  I have three kids.
+We invited twenty people.  =>  We invited 20 people.
+It was one hundred and twenty five dollars.  =>  It was $125.
+Revenue grew seven percent.  =>  Revenue grew 7%.
+It grew three point five percent.  =>  It grew 3.5%.
+Pi is three point one four.  =>  Pi is 3.14.
+We sold two thousand five hundred units.  =>  We sold 2,500 units.
+About three million users.  =>  About 3 million users.
+It cost one million two hundred thousand.  =>  It cost 1,200,000.
+Back in nineteen ninety eight.  =>  Back in 1998.
+By twenty twenty six we ship.  =>  By 2026 we ship.
+Since twenty oh five.  =>  Since 2005.
+Meet at ten thirty.  =>  Meet at ten thirty.
+Remember nine eleven.  =>  Remember nine eleven.
+No one came.  =>  No one came.
+One of the ten best.  =>  One of the 10 best.
+It was a hundred times better.  =>  It was a hundred times better.
+Hundreds of people.  =>  Hundreds of people.
+Two or three ideas.  =>  Two or three ideas.
+Top ten, then eleven.  =>  Top 10, then 11.
+It takes 45 seconds.  =>  It takes 45 seconds.
+
+# Dates
+The launch is on 15 October.  =>  The launch is on October 15.
+The launch is on the 15th of October.  =>  The launch is on October 15.
+The launch is on the fifteenth of October.  =>  The launch is on October 15.
+It's due October the twenty first.  =>  It's due October 21.
+Due October 15th, 2026.  =>  Due October 15, 2026.
+Due 3 March 2027.  =>  Due March 3, 2027.
+dayMonth: The launch is on October 15.  =>  The launch is on 15 October.
+dayMonth: Due October 15th, 2026.  =>  Due 15 October 2026.
+May I ask a question?  =>  May I ask a question?
+We march on.  =>  We march on.
+In March we grew 3.5%.  =>  In March we grew 3.5%.
+October 2026 was busy.  =>  October 2026 was busy.
+
+# Self-corrections
+Let's meet on Tuesday no Wednesday at noon.  =>  Let's meet on Wednesday at noon.
+Let's meet on Tuesday, no, Wednesday at noon.  =>  Let's meet on Wednesday at noon.
+Call at 3 PM, sorry, 4 PM.  =>  Call at 4 PM.
+I need 2, actually 3 copies.  =>  I need 3 copies.
+Ship it on October 15, I mean October 20.  =>  Ship it on October 20.
+Is it Tuesday? No, Wednesday.  =>  Is it Tuesday? No, Wednesday.
+Monday no problem.  =>  Monday no problem.
+Friday actually works.  =>  Friday actually works.
+I said no to 5 people.  =>  I said no to 5 people.
+
+# Repeats
+Um so basically we we should ship it this week.  =>  Um so basically we should ship it this week.
+So basically we we we should ship it.  =>  So basically we should ship it.
+I think the the problem is here.  =>  I think the problem is here.
+That's very very good.  =>  That's very very good.
+I know that that is true.  =>  I know that that is true.
+Bye bye.  =>  Bye bye.
+Testing testing one two three.  =>  Testing testing one two three.
+Please please come.  =>  Please please come.
+Once I finish logging in in GitHub it works.  =>  Once I finish logging in in GitHub it works.
+Taking it right back back out.  =>  Taking it right back out.
+What it is is a test.  =>  What it is is a test.
+We, we should go.  =>  We, we should go.
