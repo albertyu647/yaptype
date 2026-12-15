@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/albertyu647/yaptype/releases/latest/download/yaptype-1.0.4.dmg"><b>Download for Mac (12 MB)</b></a> ·
+  <a href="https://github.com/albertyu647/yaptype/releases/latest/download/yaptype-1.0.5.dmg"><b>Download for Mac (12 MB)</b></a> ·
   <a href="#install-step-by-step">Install</a> ·
   <a href="#how-it-compares">How it compares</a> ·
   <a href="#architecture">Architecture</a>
@@ -46,6 +46,7 @@ What I wanted was narrow: hold a key, talk, watch the words land in the box I'm 
 - **Smart formatting, with rules instead of an AI rewrite.** "john dot smith at gmail dot com" becomes john.smith@gmail.com, "ten thirty a m" becomes 10:30 AM, "the fifteenth of October" becomes October 15, "forty five seconds" becomes 45 seconds, "Tuesday, no, Wednesday" becomes Wednesday, and "we we should" becomes "we should". Each kind is one general rule over word lists and only fires on clear evidence, so "we met at the office" and "the dot com bubble" stay as said. Across 541 of my own saved dictations it changed 15 spots, all of them correctly, and accuracy on the listening test was unchanged. Each kind has its own switch.
 - **Text fits where your cursor is.** Dictate right after a word and yaptype adds the space; after a period it starts with a capital; mid-sentence it starts lowercase (names and "I" keep theirs); dropped into the middle of a sentence, it leaves off the closing period.
 - **A dictionary with acoustic boosting.** Names and jargon you add are boosted in the recognizer itself (FluidAudio's vocabulary boosting), and "heard as" spellings are replaced afterwards. It starts with words most people say and models often split: ChatGPT, GitHub, macOS, Claude, YouTube and so on.
+- **Your first word isn't cut off.** The microphone starts the instant you press the key, before anything else, and sound that arrives early is held for the dictation. Between dictations it stays on for 30 seconds by default, so the next one starts with no delay and keeps the 0.4 s before you pressed the key, in case you started talking a little early. While it's on, the orange microphone dot shows; nothing is saved. It's skipped for Bluetooth headsets, where an open microphone lowers sound quality, and you can change or turn it off in Settings.
 - **Its windows stay out of your way.** The listening bubble and the "add to dictionary?" card avoid the text box, the lines around your cursor, and the mouse pointer.
 - **Setup is guided, step by step.** Each permission gets its own page with numbered instructions. The page notices when you've flipped the switch in System Settings and moves on by itself. It ends with a test box where you dictate your first sentence.
 - **Recordings are off by default, and capped when on.** They're for comparing models or reporting bugs. When on, audio is stored losslessly compressed (about 3× smaller than WAV, same samples). It's deleted after 7 days, or 30 days for dictations you corrected, and the oldest goes first past a space limit (1 GB by default).
@@ -74,7 +75,7 @@ What yaptype doesn't do: there's no AI rewriting of your text (Superwhisper, Wis
 
 You need a Mac with Apple silicon (M1 or later) and macOS 15 or later.
 
-1. **Download** [yaptype-1.0.4.dmg](https://github.com/albertyu647/yaptype/releases/latest/download/yaptype-1.0.4.dmg).
+1. **Download** [yaptype-1.0.5.dmg](https://github.com/albertyu647/yaptype/releases/latest/download/yaptype-1.0.5.dmg).
 2. **Open the file you downloaded** (it's in your Downloads folder). A window shows **yaptype** and an **Applications** folder.
 3. **Drag yaptype onto Applications.**
 4. **Open your Applications folder and double-click yaptype.**
@@ -140,7 +141,7 @@ git clone https://github.com/albertyu647/yaptype && cd yaptype
 ./package.sh                 # builds and signs dist/yaptype.app (Swift 6 toolchain, macOS 15+)
 open dist/yaptype.app
 ./dev.sh                     # day to day: build, replace /Applications/yaptype.app and restart it
-./make-dmg.sh                # optional: dist/yaptype-1.0.4.dmg (installs dmgbuild into .build/ the first time)
+./make-dmg.sh                # optional: dist/yaptype-1.0.5.dmg (installs dmgbuild into .build/ the first time)
 
 swift build -c release --product edittest && .build/release/edittest   # text, formatting and edit-tracking checks
 ```

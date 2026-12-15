@@ -36,7 +36,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         statusItem.menu = menu
         wordList = Settings.loadWordList()
 
-        recorder.onSamples = { [weak self] chunk in self?.current?.append(chunk) }
         fn.key = Settings.talkKey
         fn.onFnDown = { [weak self] in MainActor.assumeIsolated { self?.fnDown() } }
         fn.onFnUp = { [weak self] in MainActor.assumeIsolated { self?.fnUp() } }
@@ -267,6 +266,32 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
             return
         }
+        guard !recorder.isStarting else {
+            // The last start is still waiting on macOS; another one would only queue up behind it.
+            hud.show(.problem("The microphone isn't answering yet. Try again in a moment."))
+            YapLog.write("mic: still waiting for macOS to start the microphone")
+            return
+        }
+        // The microphone first: it takes about 0.2 s to hear anything, and what's said before that is lost.
+        // Everything below (the word list, asking the app where its text field is) runs meanwhile; the
+        // recorder holds the sound until the dictation is attached.
+        let asked = Date()
+        let started = WeakDictation()
+        recorder.start(keyAt: fn.lastDownAt) { [weak self] error in
+            MainActor.assumeIsolated {
+                started.slow?.cancel()
+                let ms = Int(Date().timeIntervalSince(asked) * 1000)
+                if ms > 1000 { YapLog.write("mic: macOS took \(ms) ms to start the microphone") }
+                guard let self, let d = started.value else { return }
+                if let error {
+                    YapLog.write("mic: didn't start: \(error.localizedDescription)")
+                    if self.current === d { self.recorder.stop(); self.current = nil; self.setIcon(listening: false); d.cancel() }
+                    self.hud.show(.problem("The microphone didn't start: \(error.localizedDescription)"))
+                } else if self.current === d, ms > 1000 {
+                    self.hud.show(.listening(preview: ""))
+                }
+            }
+        }
         let d = Dictation(engine: engine, hud: hud,
                           cleanup: TextCleanup(removeFillers: Settings.removeFillers, wordList: Self.rewriteList(wordList),
                                                voiceCommands: Settings.voiceCommands, format: Settings.format),
@@ -282,45 +307,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 self.watchEdits(text: text, info: info, app: d?.target, recordingDir: dir)
             }
         }
-        guard !recorder.isStarting else {
-            // The last start is still waiting on macOS; another one would only queue up behind it.
-            hud.show(.problem("The microphone isn't answering yet. Try again in a moment."))
-            YapLog.write("mic: still waiting for macOS to start the microphone")
-            return
-        }
         current = d
-        fnDownAt = Date()
+        started.value = d
+        recorder.attach { chunk in d.append(chunk) }
+        fnDownAt = fn.lastDownAt ?? Date()
         locator.begin(app: NSWorkspace.shared.frontmostApplication)
         if d.allowsField { FieldWriter.reconnectIfNeeded(for: NSWorkspace.shared.frontmostApplication) }
         hud.show(.listening(preview: ""))
         setIcon(listening: true)
-        let asked = Date()
-        // Normally the microphone is on in a few hundredths of a second. If macOS is slow, say so.
+        // Normally the microphone is on in a few tenths of a second. If macOS is slow, say so.
         let slow = DispatchWorkItem { [weak self, weak d] in
             guard let self, let d, self.current === d else { return }
             self.hud.show(.loading("Waiting for the microphone…"))
         }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1, execute: slow)
-        recorder.start { [weak self, weak d] error in
-            MainActor.assumeIsolated {
-                slow.cancel()
-                let ms = Int(Date().timeIntervalSince(asked) * 1000)
-                if ms > 1000 { YapLog.write("mic: macOS took \(ms) ms to start the microphone") }
-                guard let self, let d else { return }
-                if let error {
-                    YapLog.write("mic: didn't start: \(error.localizedDescription)")
-                    if self.current === d { self.current = nil; self.setIcon(listening: false); d.cancel() }
-                    self.hud.show(.problem("The microphone didn't start: \(error.localizedDescription)"))
-                } else if self.current === d, ms > 1000 {
-                    self.hud.show(.listening(preview: ""))
-                }
-            }
+        if recorder.isStarting {
+            started.slow = slow
+            DispatchQueue.main.asyncAfter(deadline: .now() + max(0, 1 - Date().timeIntervalSince(asked)), execute: slow)
         }
     }
 
     private func fnUp() {
         guard let d = current else { return }
-        recorder.stop()
+        recorder.stop(keepReady: Settings.keepMicReady)
         setIcon(listening: false)
         current = nil
         let held = Date().timeIntervalSince(fnDownAt)
@@ -336,7 +344,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if let d = current {
             // fn used as a modifier (fn+arrow, fn+F5…) right after pressing it: not a dictation.
             if Date().timeIntervalSince(fnDownAt) < 0.8 && !d.hasTypedAnything {
-                recorder.stop()
+                recorder.stop(keepReady: Settings.keepMicReady)
                 current = nil
                 setIcon(listening: false)
                 d.cancel()
@@ -563,4 +571,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         NSApp.mainMenu = main
     }
+}
+
+/// The dictation a microphone start belongs to, filled in once it exists.
+@MainActor private final class WeakDictation {
+    weak var value: Dictation?
+    var slow: DispatchWorkItem?
 }

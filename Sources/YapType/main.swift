@@ -52,15 +52,15 @@ if let i = args.firstIndex(of: "--mic-stress"), i + 1 < args.count, let n = Int(
     let recorder = Recorder()
     let counted = NSLock()
     nonisolated(unsafe) var samples = 0
-    recorder.onSamples = { s in counted.withLock { samples += s.count } }
     Thread {
         let t0 = Date()
         for k in 0..<n {
             let started = DispatchSemaphore(value: 0)
-            recorder.start { _ in started.signal() }
+            recorder.start(keyAt: nil) { _ in started.signal() }
+            recorder.attach { s in counted.withLock { samples += s.count } }
             if k % 3 == 0 { started.wait() }  // sometimes let go only after the mic is on, sometimes before
             usleep(UInt32.random(in: 0...400_000))
-            recorder.stop()
+            recorder.stop(keepReady: k % 2 == 0 ? 0 : 0.3)  // sometimes keep it on, so the next start reuses it
         }
         usleep(500_000)
         YapLog.write("mic stress: \(n) starts and stops in \(Int(Date().timeIntervalSince(t0))) s, \(counted.withLock { samples } / 16_000) s of audio, no crash")

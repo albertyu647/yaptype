@@ -27,6 +27,9 @@ final class FnKeyMonitor: @unchecked Sendable {
     private var tap: CFMachPort?
     private var thread: Thread?
     private var keyDown = false
+    private var _downAt: Date?
+    /// When the talk key last went down (read by the recorder's log, to time the first sound).
+    var lastDownAt: Date? { lock.withLock { _downAt } }
 
     var isRunning: Bool { lock.withLock { tap != nil } }
 
@@ -88,7 +91,12 @@ final class FnKeyMonitor: @unchecked Sendable {
                 if lock.withLock({ keyDown }) { main(onOtherKey) }  // another modifier while holding it
                 return
             }
-            let was = lock.withLock { () -> Bool in let w = keyDown; keyDown = down; return w }
+            let was = lock.withLock { () -> Bool in
+                let w = keyDown
+                keyDown = down
+                if down && !w { _downAt = Date() }
+                return w
+            }
             if down && !was {
                 main(onFnDown)
             } else if !down && was {

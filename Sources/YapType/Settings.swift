@@ -31,7 +31,7 @@ enum Settings {
         static let finalCheck = "finalCheck", model = "model", removeFillers = "removeFillers"
         static let saveRecordings = "saveRecordings", recordingLimitMB = "recordingLimitMB"
         static let inFieldText = "inFieldText", voiceCommands = "voiceCommands", learnFromEdits = "learnFromEdits"
-        static let talkKey = "talkKey", setupDone = "setupDone"
+        static let talkKey = "talkKey", setupDone = "setupDone", keepMicReady = "keepMicReady"
         static let formatAddresses = "formatAddresses", formatTimes = "formatTimes", formatNumbers = "formatNumbers", formatDates = "formatDates"
         static let formatCorrections = "formatCorrections", formatRepeats = "formatRepeats", dateStyle = "dateStyle"
     }
@@ -95,6 +95,12 @@ enum Settings {
     static var learnFromEdits: Bool {
         get { d.object(forKey: Key.learnFromEdits) as? Bool ?? true }
         set { d.set(newValue, forKey: Key.learnFromEdits) }
+    }
+
+    /// Seconds the microphone stays on after a dictation, so the next one starts at once (0: off).
+    static var keepMicReady: TimeInterval {
+        get { d.object(forKey: Key.keepMicReady) as? Double ?? 30 }
+        set { d.set(newValue, forKey: Key.keepMicReady) }
     }
 
     static var talkKey: TalkKey {

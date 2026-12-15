@@ -29,6 +29,7 @@ struct GeneralTab: View {
     var runSetup: () -> Void
     @AppStorage(Settings.Key.inFieldText) private var inField = true
     @AppStorage(Settings.Key.finalCheck) private var finalCheck = true
+    @AppStorage(Settings.Key.keepMicReady) private var keepMicReady = 30.0
     @AppStorage(Settings.Key.voiceCommands) private var voiceCommands = true
     @AppStorage(Settings.Key.removeFillers) private var removeFillers = true
     @AppStorage(Settings.Key.formatAddresses) private var formatAddresses = true
@@ -68,6 +69,17 @@ struct GeneralTab: View {
                 }
                 toggle("Double-check when I let go", $finalCheck,
                        "Reads the whole recording once more and fixes words the live pass got wrong. Slightly more accurate.")
+                Picker(selection: $keepMicReady) {
+                    Text("Off").tag(0.0)
+                    Text("15 seconds").tag(15.0)
+                    Text("30 seconds").tag(30.0)
+                    Text("1 minute").tag(60.0)
+                    Text("5 minutes").tag(300.0)
+                } label: {
+                    Text("Keep the microphone ready after talking")
+                    Text("The next dictation then starts instantly and keeps your first word, even if you start talking as you press the key. The microphone dot stays on meanwhile; nothing is recorded or saved. Not used with Bluetooth headsets, where it would lower the sound quality.")
+                        .font(.callout).foregroundStyle(.secondary)
+                }
             } header: { Text("Talking") }
 
             Section {
