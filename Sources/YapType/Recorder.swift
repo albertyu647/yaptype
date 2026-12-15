@@ -62,11 +62,16 @@ final class Recorder: @unchecked Sendable {
         isRunning = true
     }
 
+    /// Stop the audio first, then take the tap off. The other order changes the audio graph while macOS's
+    /// audio thread is still delivering sound to it, and once in a while that thread calls into the
+    /// removed tap and crashes the app (crash report of 15 Dec 2026: EXC_BAD_ACCESS at 0 on
+    /// com.apple.audio.IOThread.client, while this queue was in AVAudioEngine.stop).
     private func stopNow() {
         guard isRunning else { return }
-        engine.inputNode.removeTap(onBus: 0)
-        engine.stop()
         isRunning = false
+        engine.stop()
+        engine.inputNode.removeTap(onBus: 0)
+        engine.reset()
     }
 
     private func convert(_ buffer: AVAudioPCMBuffer) {

@@ -45,6 +45,29 @@ if CommandLine.arguments.contains("--placement-test") {
 
 let app = NSApplication.shared
 let args = CommandLine.arguments
+
+// `open -n -W -a yaptype.app --args --mic-stress N`: start and stop the microphone N times with random
+// holds (0–0.4 s), the way quick fn taps do, then log how it went and quit. For testing Recorder.
+if let i = args.firstIndex(of: "--mic-stress"), i + 1 < args.count, let n = Int(args[i + 1]) {
+    let recorder = Recorder()
+    let counted = NSLock()
+    nonisolated(unsafe) var samples = 0
+    recorder.onSamples = { s in counted.withLock { samples += s.count } }
+    Thread {
+        let t0 = Date()
+        for k in 0..<n {
+            let started = DispatchSemaphore(value: 0)
+            recorder.start { _ in started.signal() }
+            if k % 3 == 0 { started.wait() }  // sometimes let go only after the mic is on, sometimes before
+            usleep(UInt32.random(in: 0...400_000))
+            recorder.stop()
+        }
+        usleep(500_000)
+        YapLog.write("mic stress: \(n) starts and stops in \(Int(Date().timeIntervalSince(t0))) s, \(counted.withLock { samples } / 16_000) s of audio, no crash")
+        exit(0)
+    }.start()
+    dispatchMain()
+}
 let delegate: NSApplicationDelegate
 if let i = args.firstIndex(where: { $0 == "--simulate" || $0 == "--simulate-field" }), i + 1 < args.count {
     let field = args[i] == "--simulate-field"

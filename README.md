@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/albertyu647/yaptype/releases/latest/download/yaptype-1.0.3.dmg"><b>Download for Mac (12 MB)</b></a> ·
+  <a href="https://github.com/albertyu647/yaptype/releases/latest/download/yaptype-1.0.4.dmg"><b>Download for Mac (12 MB)</b></a> ·
   <a href="#install-step-by-step">Install</a> ·
   <a href="#how-it-compares">How it compares</a> ·
   <a href="#architecture">Architecture</a>
@@ -74,7 +74,7 @@ What yaptype doesn't do: there's no AI rewriting of your text (Superwhisper, Wis
 
 You need a Mac with Apple silicon (M1 or later) and macOS 15 or later.
 
-1. **Download** [yaptype-1.0.3.dmg](https://github.com/albertyu647/yaptype/releases/latest/download/yaptype-1.0.3.dmg).
+1. **Download** [yaptype-1.0.4.dmg](https://github.com/albertyu647/yaptype/releases/latest/download/yaptype-1.0.4.dmg).
 2. **Open the file you downloaded** (it's in your Downloads folder). A window shows **yaptype** and an **Applications** folder.
 3. **Drag yaptype onto Applications.**
 4. **Open your Applications folder and double-click yaptype.**
@@ -140,7 +140,7 @@ git clone https://github.com/albertyu647/yaptype && cd yaptype
 ./package.sh                 # builds and signs dist/yaptype.app (Swift 6 toolchain, macOS 15+)
 open dist/yaptype.app
 ./dev.sh                     # day to day: build, replace /Applications/yaptype.app and restart it
-./make-dmg.sh                # optional: dist/yaptype-1.0.3.dmg (installs dmgbuild into .build/ the first time)
+./make-dmg.sh                # optional: dist/yaptype-1.0.4.dmg (installs dmgbuild into .build/ the first time)
 
 swift build -c release --product edittest && .build/release/edittest   # text, formatting and edit-tracking checks
 ```
